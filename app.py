@@ -28,110 +28,148 @@ class Enrollment(db.Model):
     estudent_id = db.Column(db.Integer, db.ForeignKey('student.student_id'), nullable=False)
     ecourse_id = db.Column(db.Integer, db.ForeignKey('course.course_id'), nullable=False)
 
-# ---------------- STUDENT ----------------
+# ---------------- STUDENT ROUTES ----------------
 @app.route('/')
 def index():
-    return render_template('index.html', students=Student.query.all())
+    students = Student.query.all()
+    return render_template('index.html', students=students)
 
 @app.route('/student/create', methods=['GET', 'POST'])
 def create_student():
     if request.method == 'POST':
         roll = request.form['roll']
+        f_name = request.form['f_name']
+        l_name = request.form['l_name']
+
         if Student.query.filter_by(roll_number=roll).first():
-            return render_template('error.html', msg="Student exists")
-        
-        s = Student(
+            return render_template('error.html', msg="Student already exists")
+
+        new_student = Student(
             roll_number=roll,
-            first_name=request.form['f_name'],
-            last_name=request.form['l_name']
+            first_name=f_name,
+            last_name=l_name
         )
-        db.session.add(s)
+        db.session.add(new_student)
         db.session.commit()
         return redirect('/')
+
     return render_template('create_student.html')
 
-@app.route('/student/<int:id>')
-def student_detail(id):
-    student = Student.query.get(id)
-    enrolls = Enrollment.query.filter_by(estudent_id=id).all()
-    courses = [Course.query.get(e.ecourse_id) for e in enrolls]
+@app.route('/student/<int:student_id>')
+def student_detail(student_id):
+    student = Student.query.get(student_id)
+    enrollments = Enrollment.query.filter_by(estudent_id=student_id).all()
+
+    courses = []
+    for e in enrollments:
+        course = Course.query.get(e.ecourse_id)
+        courses.append(course)
+
     return render_template('student_detail.html', student=student, courses=courses)
 
-@app.route('/student/<int:id>/delete')
-def delete_student(id):
-    Enrollment.query.filter_by(estudent_id=id).delete()
-    Student.query.filter_by(student_id=id).delete()
+@app.route('/student/<int:student_id>/delete')
+def delete_student(student_id):
+    Enrollment.query.filter_by(estudent_id=student_id).delete()
+    Student.query.filter_by(student_id=student_id).delete()
     db.session.commit()
     return redirect('/')
 
-@app.route('/student/<int:id>/update', methods=['GET', 'POST'])
-def update_student(id):
-    student = Student.query.get(id)
+@app.route('/student/<int:student_id>/update', methods=['GET', 'POST'])
+def update_student(student_id):
+    student = Student.query.get(student_id)
     courses = Course.query.all()
 
     if request.method == 'POST':
         student.first_name = request.form['f_name']
         student.last_name = request.form['l_name']
-        cid = request.form['course']
+        course_id = request.form['course']
 
-        if cid and not Enrollment.query.filter_by(estudent_id=id, ecourse_id=cid).first():
-            db.session.add(Enrollment(estudent_id=id, ecourse_id=cid))
+        if course_id:
+            exists = Enrollment.query.filter_by(
+                estudent_id=student_id,
+                ecourse_id=course_id
+            ).first()
+
+            if not exists:
+                new_enroll = Enrollment(
+                    estudent_id=student_id,
+                    ecourse_id=course_id
+                )
+                db.session.add(new_enroll)
 
         db.session.commit()
         return redirect('/')
 
     return render_template('update_student.html', student=student, courses=courses)
 
-@app.route('/student/<int:sid>/withdraw/<int:cid>')
-def withdraw(sid, cid):
-    Enrollment.query.filter_by(estudent_id=sid, ecourse_id=cid).delete()
+@app.route('/student/<int:student_id>/withdraw/<int:course_id>')
+def withdraw(student_id, course_id):
+    Enrollment.query.filter_by(
+        estudent_id=student_id,
+        ecourse_id=course_id
+    ).delete()
+
     db.session.commit()
     return redirect('/')
 
-# ---------------- COURSES ----------------
+# ---------------- COURSE ROUTES ----------------
 @app.route('/courses')
 def courses():
-    return render_template('courses.html', courses=Course.query.all())
+    courses = Course.query.all()
+    return render_template('courses.html', courses=courses)
 
 @app.route('/course/create', methods=['GET', 'POST'])
 def create_course():
     if request.method == 'POST':
         code = request.form['code']
-        if Course.query.filter_by(course_code=code).first():
-            return render_template('error.html', msg="Course exists")
+        name = request.form['c_name']
+        desc = request.form['desc']
 
-        c = Course(
+        if Course.query.filter_by(course_code=code).first():
+            return render_template('error.html', msg="Course already exists")
+
+        new_course = Course(
             course_code=code,
-            course_name=request.form['c_name'],
-            course_description=request.form['desc']
+            course_name=name,
+            course_description=desc
         )
-        db.session.add(c)
+        db.session.add(new_course)
         db.session.commit()
         return redirect('/courses')
+
     return render_template('create_course.html')
 
-@app.route('/course/<int:id>')
-def course_detail(id):
-    course = Course.query.get(id)
-    enrolls = Enrollment.query.filter_by(ecourse_id=id).all()
-    students = [Student.query.get(e.estudent_id) for e in enrolls]
+@app.route('/course/<int:course_id>')
+def course_detail(course_id):
+    course = Course.query.get(course_id)
+    enrollments = Enrollment.query.filter_by(ecourse_id=course_id).all()
+
+    students = []
+    for e in enrollments:
+        student = Student.query.get(e.estudent_id)
+        students.append(student)
+
     return render_template('course_detail.html', course=course, students=students)
 
-@app.route('/course/<int:id>/delete')
-def delete_course(id):
-    Course.query.filter_by(course_id=id).delete()
+@app.route('/course/<int:course_id>/delete')
+def delete_course(course_id):
+    Course.query.filter_by(course_id=course_id).delete()
     db.session.commit()
     return redirect('/')
 
-@app.route('/course/<int:id>/update', methods=['GET', 'POST'])
-def update_course(id):
-    course = Course.query.get(id)
+@app.route('/course/<int:course_id>/update', methods=['GET', 'POST'])
+def update_course(course_id):
+    course = Course.query.get(course_id)
+
     if request.method == 'POST':
         course.course_name = request.form['c_name']
         course.course_description = request.form['desc']
         db.session.commit()
         return redirect('/courses')
+
     return render_template('update_course.html', course=course)
 
+# ---------------- RUN ----------------
 if __name__ == '__main__':
+   
     app.run(debug=True)
