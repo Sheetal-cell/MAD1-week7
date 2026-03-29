@@ -1,0 +1,25 @@
+<table id="student-detail" border="1">
+<tr>
+<td>{{student.roll_number}}</td>
+<td>{{student.first_name}}</td>
+<td>{{student.last_name}}</td>
+</tr>
+</table>
+
+{% if courses %}
+<table id="student-enrollments" border="1">
+{% for c in courses %}
+<tr>
+<td>{{loop.index}}</td>
+<td>{{c.course_code}}</td>
+<td>{{c.course_name}}</td>
+<td>{{c.course_description}}</td>
+<td>
+<a href="/student/{{student.student_id}}/withdraw/{{c.course_id}}">Withdraw</a>
+</td>
+</tr>
+{% endfor %}
+</table>
+{% endif %}
+
+<a href="/">Go Back</a>

@@ -1,0 +1,17 @@
+<a href="/course/create">Add course</a>
+<a href="/">Go to Students</a>
+
+<table id="all-courses" border="1">
+{% for c in courses %}
+<tr>
+<td>{{loop.index}}</td>
+<td><a href="/course/{{c.course_id}}">{{c.course_code}}</a></td>
+<td>{{c.course_name}}</td>
+<td>{{c.course_description}}</td>
+<td>
+<a href="/course/{{c.course_id}}/update">Update</a>
+<a href="/course/{{c.course_id}}/delete">Delete</a>
+</td>
+</tr>
+{% endfor %}
+</table>

@@ -1,0 +1,19 @@
+<form method="POST" id="update-student-form">
+
+<label>Roll:</label>
+<input value="{{student.roll_number}}" disabled>
+
+<label>First Name:</label>
+<input name="f_name" value="{{student.first_name}}">
+
+<label>Last Name:</label>
+<input name="l_name" value="{{student.last_name}}">
+
+<select name="course">
+{% for c in courses %}
+<option value="{{c.course_id}}">{{c.course_name}}</option>
+{% endfor %}
+</select>
+
+<input type="submit">
+</form>
